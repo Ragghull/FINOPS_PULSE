@@ -1,8 +1,10 @@
 package com.dao.impl;
 
 import com.dao.AnalystDao;
+import com.dto.ResourceDto;
 import com.exception.InvalidInputException;
 import com.model.CloudAccount;
+import com.model.Resource;
 import com.repository.AnalystRepository;
 
 import java.util.List;
@@ -23,4 +25,31 @@ public class AnalystDaoImpl implements AnalystDao {
         }
         return analystRepository.addCloudAccount(account);
     }
+
+    @Override
+    public List<ResourceDto> getAllResources() {
+        return analystRepository.getAllResources(); // nothing to validate, just passes the list on
+    }
+
+    @Override
+    public boolean addResources(Resource resource)
+    {
+        if(!List.of("VM","DATABASE","STORAGE").contains(resource.getResourceType())){
+            throw new InvalidInputException("Resource must be only VM,DATABASE OR STORAGE");
+        }
+        if(resource.getResourceName().isBlank())
+        {
+            throw new InvalidInputException("Resource cannot be empty");
+        }
+        return analystRepository.addResources(resource);
+    }
+
+    @Override
+    public boolean tagResources(long resourceId, long teamId) {
+        if (resourceId <= 0 || teamId <= 0) {
+            throw new InvalidInputException("Ids must be greater than 0");
+        }
+        return analystRepository.tagResources(resourceId, teamId);
+    }
+
 }
