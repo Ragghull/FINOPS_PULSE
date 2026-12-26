@@ -4,6 +4,7 @@ import com.dao.AnalystDao;
 import com.dto.ResourceDto;
 import com.exception.InvalidInputException;
 import com.model.CloudAccount;
+import com.model.CostRecord;
 import com.model.Resource;
 import com.repository.AnalystRepository;
 
@@ -50,6 +51,20 @@ public class AnalystDaoImpl implements AnalystDao {
             throw new InvalidInputException("Ids must be greater than 0");
         }
         return analystRepository.tagResources(resourceId, teamId);
+    }
+
+    @Override
+    public boolean addCostRecord(CostRecord record){
+        if(record.getAmount() < 0)
+        {
+            throw new InvalidInputException("Amount cannot be negative");
+        }
+
+        if(record.getAvgUtilisation() < 0 || record.getAvgUtilisation() > 100)
+        {
+            throw new InvalidInputException("Utilisation must be between 0 and 100");
+        }
+        return analystRepository.addCostRecord(record);
     }
 
 }

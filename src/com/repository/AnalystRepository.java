@@ -2,6 +2,7 @@ package com.repository;
 
 import com.dto.ResourceDto;
 import com.model.CloudAccount;
+import com.model.CostRecord;
 import com.model.Resource;
 import com.utility.DBConnection;
 
@@ -11,6 +12,7 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
+import java.sql.Date;
 
 public class AnalystRepository {
 
@@ -91,6 +93,26 @@ public class AnalystRepository {
             return ps.executeUpdate() > 0;       // same as in addResources
         } catch (SQLException e) {
             IO.println("Resource not tagged " + e.getMessage());
+            return false;
+        }
+    }
+
+    public boolean addCostRecord(CostRecord record)
+    {
+        try (Connection con = DBConnection.dbConnect()) {
+            String sql = "insert into cost_record(resource_id, cost_date, amount, avg_utilisation) values(?,?,?,?)";
+
+            PreparedStatement ps = con.prepareStatement(sql);
+            ps.setLong(1, record.getResource().getId());        // the RESOURCE's id, not the record's own id
+            ps.setDate(2, Date.valueOf(record.getCostDate()));  // LocalDate (Java) to Date (SQL)
+            ps.setDouble(3,record.getAmount());
+            ps.setDouble(4,record.getAvgUtilisation());
+
+            return ps.executeUpdate() > 0;
+        }
+        catch (SQLException e)
+        {
+            IO.println("Cost Record not added " + e.getMessage());
             return false;
         }
     }
