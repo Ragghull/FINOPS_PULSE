@@ -1,7 +1,11 @@
 package com.dao;
 
 
+import com.dto.AlertDto;
+import com.dto.RecommendationDto;
 import com.dto.ResourceDto;
+import com.dto.TeamCostDto;
+import com.model.Budget;
 import com.model.CloudAccount;
 import com.model.CostRecord;
 import com.model.Resource;
@@ -20,4 +24,13 @@ public interface AnalystDao {
 
     boolean addCostRecord(CostRecord record);
 
+    List<TeamCostDto> getCostByTeam();
+
+    boolean setBudget(Budget budget);
+
+    List<AlertDto> getAllAlerts();
+
+    int generateRecommendations();
+
+    List<RecommendationDto> getAllRecommendations();
 }

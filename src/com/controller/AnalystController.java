@@ -2,32 +2,45 @@ package com.controller;
 
 import com.dao.AnalystDao;
 import com.dao.impl.AnalystDaoImpl;
+import com.dto.AlertDto;
+import com.dto.RecommendationDto;
 import com.dto.ResourceDto;
+import com.dto.TeamCostDto;
 import com.exception.InvalidInputException;
+import com.model.Budget;
 import com.model.CloudAccount;
 import com.model.CostRecord;
 import com.model.Resource;
+import com.model.Team;
+import com.repository.AnalystRepository;
 
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
 import java.util.List;
 import java.util.Scanner;
 
+// Reads the input, calls the DAO and prints the result
 public class AnalystController {
 
     AnalystDao analystDao = new AnalystDaoImpl();
     Scanner sc = new Scanner(System.in);
 
+    // Shows the menu until the user logs out
     public void process() {
-        while (true) {                               // repeat until logout
+        while (true) {
             IO.println("------ ANALYST MENU ------");
             IO.println("1. Add cloud account");
             IO.println("2. Fetch all Resources");
             IO.println("3. Add new Resource");
             IO.println("4. Tag Resource to a Team");
             IO.println("5. Add Cost Record");
+            IO.println("6. Fetch cost per team");
+            IO.println("7. Set team budget");
+            IO.println("8. Alerts");
+            IO.println("9. Generate Recommendations");
+            IO.println("10. View Recommendations");
             IO.println("0. Logout");
-            String choice = sc.nextLine().trim();    // text, so letters don't crash it
+            String choice = sc.nextLine().trim();
             if (choice.equals("0")) break;
 
             try {
@@ -37,18 +50,24 @@ public class AnalystController {
                     case "3" -> addResources();
                     case "4" -> tagResources();
                     case "5" -> addCostRecord();
+                    case "6" -> getCostByTeam();
+                    case "7" -> setBudget();
+                    case "8" -> getAllAlerts();
+                    case "9" -> generateRecommendations();
+                    case "10" -> getAllRecommendations();
                     default -> IO.println("Invalid choice");
                 }
-            } catch (InvalidInputException e) {      // one catch for every option
+            } catch (InvalidInputException e) {   // a check in AnalystDaoImpl failed
                 IO.println(e.getMessage());
-            } catch (NumberFormatException e) {      // runs when parseLong gets text like "abc"
+            } catch (NumberFormatException e) {   // letters were typed instead of a number
                 IO.println("check the data type");
-            } catch (DateTimeParseException e) {     // runs when the date is typed in a wrong format
+            } catch (DateTimeParseException e) {   // the date was typed in a wrong format
                 IO.println("Date must be like 2026-12-26");
             }
         }
     }
 
+    // Option 1
     private void addCloudAccount() {
         IO.println("Provider (AWS / AZURE / GCP)");
         String provider = sc.nextLine().trim().toUpperCase();
@@ -63,17 +82,19 @@ public class AnalystController {
         }
     }
 
+    // Option 2
     private void getAllResources() {
-        List<ResourceDto> resources = analystDao.getAllResources(); // asks the DAO for the list
+        List<ResourceDto> resources = analystDao.getAllResources();
 
-        if (resources.isEmpty()) {              // no rows came back
+        if (resources.isEmpty()) {
             IO.println("No resources found");
         }
-        for (ResourceDto r : resources) {       // takes one resource at a time from the list
-            IO.println(r);                      // the record's own toString() prints all 5 values
+        for (ResourceDto r : resources) {
+            IO.println(r);
         }
     }
 
+    // Option 3
     private void addResources()
     {
         IO.println("resource_type (VM / DATABASE / STORAGE)");
@@ -81,10 +102,10 @@ public class AnalystController {
         IO.println("Resource name");
         String resourceName = sc.nextLine().trim();
         IO.println("Cloud Account id");
-        long cloud_account_id = Long.parseLong(sc.nextLine().trim());
+        long cloud_account_id = Long.parseLong(sc.nextLine().trim());   // text to number
 
-        CloudAccount account = new CloudAccount();   // empty account object
-        account.setId(cloud_account_id);             // only the id is needed
+        CloudAccount account = new CloudAccount();
+        account.setId(cloud_account_id);   // the resource needs only the account id
 
         Resource resource = new Resource(0, resourceName, resource_type, account, null);
         if (analystDao.addResources(resource)) {
@@ -95,12 +116,13 @@ public class AnalystController {
     }
 
 
+    // Option 4
     private void tagResources()
     {
         IO.println("Resource id");
         long resourceId = Long.parseLong(sc.nextLine().trim());
         IO.println("Team id");
-        long teamId = Long.parseLong(sc.nextLine().trim());   // text to number
+        long teamId = Long.parseLong(sc.nextLine().trim());
 
         if (analystDao.tagResources(resourceId, teamId)) {
             IO.println("Resource tagged");
@@ -109,25 +131,88 @@ public class AnalystController {
         }
     }
 
+    // Option 5
     private void addCostRecord() {
         IO.println("Resource id");
-        long resourceId = Long.parseLong(sc.nextLine().trim());            // text to whole number
+        long resourceId = Long.parseLong(sc.nextLine().trim());
         IO.println("Date (yyyy-mm-dd)");
-        LocalDate costDate = LocalDate.parse(sc.nextLine().trim());        // text to date
+        LocalDate costDate = LocalDate.parse(sc.nextLine().trim());   // text to date
         IO.println("Amount");
-        double amount = Double.parseDouble(sc.nextLine().trim());          // text to decimal number
+        double amount = Double.parseDouble(sc.nextLine().trim());
         IO.println("Average utilisation (0 to 100)");
         double avgUtilisation = Double.parseDouble(sc.nextLine().trim());
 
-        Resource resource = new Resource();   // empty resource object
-        resource.setId(resourceId);           // only the id is needed
+        Resource resource = new Resource();
+        resource.setId(resourceId);   // the cost needs only the resource id
 
-        // order: id, resource, date, amount, utilisation (0 = MySQL makes the id)
-        CostRecord record = new CostRecord(0, resource, costDate, amount, avgUtilisation);
+        CostRecord record = new CostRecord(0, resource, costDate, amount, avgUtilisation);   // 0 because MySQL makes the id
         if (analystDao.addCostRecord(record)) {
             IO.println("Cost record added");
         } else {
             IO.println("Cost record not added");
+        }
+    }
+
+    // Option 6
+    private void getCostByTeam() {
+        List<TeamCostDto> team_cost = analystDao.getCostByTeam();
+
+        if (team_cost.isEmpty()) {
+            IO.println("Team spending is null");
+        }
+        for (TeamCostDto r : team_cost) {
+            IO.println(r);
+        }
+    }
+
+    // Option 7
+    private void setBudget() {
+        IO.println("Team id");
+        long teamId = Long.parseLong(sc.nextLine().trim());
+        IO.println("Monthly limit");
+        double monthlyLimit = Double.parseDouble(sc.nextLine().trim());
+        IO.println("Alert threshold % (1 to 100)");
+        int thresholdPct = Integer.parseInt(sc.nextLine().trim());
+
+        Team team = new Team();
+        team.setId(teamId);   // the budget needs only the team id
+
+        Budget budget = new Budget(0, team, monthlyLimit, thresholdPct);
+        if (analystDao.setBudget(budget)) {
+            IO.println("Budget saved");
+        } else {
+            IO.println("Budget not saved");
+        }
+    }
+
+
+    // Option 8
+    private void getAllAlerts() {
+        List<AlertDto> alerts = analystDao.getAllAlerts();
+
+        if (alerts.isEmpty()) {
+            IO.println("No alerts");
+        }
+        for (AlertDto r : alerts) {
+            IO.println(r);
+        }
+    }
+
+    private void generateRecommendations()
+    {
+        int count = analystDao.generateRecommendations();
+        IO.println(count + " Recommendations created");
+    }
+
+    // Option 10
+    private void getAllRecommendations() {
+        List<RecommendationDto> recommendations = analystDao.getAllRecommendations();
+
+        if (recommendations.isEmpty()) {
+            IO.println("No recommendations");
+        }
+        for (RecommendationDto r : recommendations) {
+            IO.println(r);
         }
     }
 }

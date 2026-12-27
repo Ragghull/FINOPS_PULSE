@@ -1,8 +1,12 @@
 package com.dao.impl;
 
 import com.dao.AnalystDao;
+import com.dto.AlertDto;
+import com.dto.RecommendationDto;
 import com.dto.ResourceDto;
+import com.dto.TeamCostDto;
 import com.exception.InvalidInputException;
+import com.model.Budget;
 import com.model.CloudAccount;
 import com.model.CostRecord;
 import com.model.Resource;
@@ -67,4 +71,37 @@ public class AnalystDaoImpl implements AnalystDao {
         return analystRepository.addCostRecord(record);
     }
 
+
+    @Override
+    public List<TeamCostDto> getCostByTeam() {
+        return analystRepository.getCostByTeam(); // nothing to validate, just passes the list on
+    }
+
+    @Override
+    public boolean setBudget(Budget budget){
+        if(budget.getMonthlyLimit() <= 0)
+        {
+            throw new InvalidInputException("Limit must be above 0");
+        }
+        if(budget.getThresholdPct() < 1 || budget.getThresholdPct()  > 100)
+        {
+            throw new InvalidInputException("Threshold must be between 1 and 100");
+        }
+        return analystRepository.setBudget(budget);
+    }
+
+    @Override
+    public List<AlertDto> getAllAlerts() {
+        return analystRepository.getAllAlerts(); // nothing to validate, just passes the list on
+    }
+
+    @Override
+    public int generateRecommendations() {
+        return analystRepository.generateRecommendations();
+    }
+
+    @Override
+    public List<RecommendationDto> getAllRecommendations() {
+        return analystRepository.getAllRecommendations();
+    }
 }
