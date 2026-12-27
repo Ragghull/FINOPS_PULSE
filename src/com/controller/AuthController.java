@@ -16,6 +16,7 @@ public class AuthController {
     AuthDao authDao = new AuthDaoImpl();
     Scanner sc = new Scanner(System.in);
     AnalystController analystController = new AnalystController();
+    TeamOwnerController teamOwnerController = new TeamOwnerController();
 
 
     public void displayMenu()
@@ -23,6 +24,7 @@ public class AuthController {
         IO.println("1. Login");
         IO.println("2. Sign-Up");
         IO.println("0. Exit");
+        IO.println("Enter your choice (0, 1 or 2):");
     }
 
     public void login()
@@ -40,7 +42,10 @@ public class AuthController {
                     IO.println("welcome to Analyst Menu");
                     analystController.process();
                 }
-                case TEAM_OWNER -> IO.println("Welcome to Team_owner menu");
+                case TEAM_OWNER -> {
+                    IO.println("Welcome to Team Owner menu");
+                teamOwnerController.process(username);
+                }
             }
         }
                 catch(InvalidCredentialsException e) {
