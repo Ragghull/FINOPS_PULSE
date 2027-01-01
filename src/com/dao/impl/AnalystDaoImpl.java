@@ -15,10 +15,12 @@ import com.repository.AnalystRepository;
 import java.util.List;
 
 
+// Checks the input before it goes to the database
 public class AnalystDaoImpl implements AnalystDao {
 
     AnalystRepository analystRepository = new AnalystRepository();
 
+    // Provider must be in the list and the name cannot be empty
     @Override
     public boolean addCloudAccount(CloudAccount account)
     {
@@ -33,9 +35,10 @@ public class AnalystDaoImpl implements AnalystDao {
 
     @Override
     public List<ResourceDto> getAllResources() {
-        return analystRepository.getAllResources(); // nothing to validate, just passes the list on
+        return analystRepository.getAllResources();
     }
 
+    // Type must be in the list and the name cannot be empty
     @Override
     public boolean addResources(Resource resource)
     {
@@ -49,6 +52,7 @@ public class AnalystDaoImpl implements AnalystDao {
         return analystRepository.addResources(resource);
     }
 
+    // Both ids must be above 0
     @Override
     public boolean tagResources(long resourceId, long teamId) {
         if (resourceId <= 0 || teamId <= 0) {
@@ -57,6 +61,7 @@ public class AnalystDaoImpl implements AnalystDao {
         return analystRepository.tagResources(resourceId, teamId);
     }
 
+    // Amount cannot be negative, utilisation must be 0 to 100
     @Override
     public boolean addCostRecord(CostRecord record){
         if(record.getAmount() < 0)
@@ -74,9 +79,10 @@ public class AnalystDaoImpl implements AnalystDao {
 
     @Override
     public List<TeamCostDto> getCostByTeam() {
-        return analystRepository.getCostByTeam(); // nothing to validate, just passes the list on
+        return analystRepository.getCostByTeam();
     }
 
+    // Limit must be above 0, threshold must be 1 to 100
     @Override
     public boolean setBudget(Budget budget){
         if(budget.getMonthlyLimit() <= 0)
@@ -92,7 +98,7 @@ public class AnalystDaoImpl implements AnalystDao {
 
     @Override
     public List<AlertDto> getAllAlerts() {
-        return analystRepository.getAllAlerts(); // nothing to validate, just passes the list on
+        return analystRepository.getAllAlerts();
     }
 
     @Override

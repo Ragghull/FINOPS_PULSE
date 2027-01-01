@@ -11,12 +11,13 @@ import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
 
-// All the SQL for the team owner menu is in this class
+// SQL for the team owner menu
+// WHERE u.username = ? shows only the data of the logged in owner
 public class TeamOwnerRepository {
 
-    // Option 1: alerts of the logged-in owner's team only
+    // Option 1: SELECT my team's alerts
     public List<AlertDto> getMyAlerts(String username) {
-        List<AlertDto> alerts = new ArrayList<>();
+        List<AlertDto> alerts = new ArrayList<>();   // empty list to store the rows
 
         try (Connection con = DBConnection.dbConnect()) {
             String sql = """ 
@@ -28,16 +29,16 @@ public class TeamOwnerRepository {
                     """;
 
             PreparedStatement ps = con.prepareStatement(sql);
-            ps.setString(1, username);   // fills the ? in WHERE
-            ResultSet rs = ps.executeQuery();
+            ps.setString(1, username);   // fills the ? with the logged in owner
+            ResultSet rs = ps.executeQuery();   // runs the SELECT, rs holds the rows
 
-            while (rs.next()) {
-                AlertDto dto = new AlertDto(
+            while (rs.next()) {   // moves to the next row, false when no rows are left
+                AlertDto dto = new AlertDto(   // one row becomes one object
                         rs.getString("team_name"),
                         rs.getString("message"),
                         rs.getDate("alert_date").toLocalDate()   // SQL date to Java date
                 );
-                alerts.add(dto);
+                alerts.add(dto);   // puts the object in the list
             }
         } catch (SQLException e) {
             IO.println("Database problem: " + e.getMessage());
@@ -46,9 +47,9 @@ public class TeamOwnerRepository {
         return alerts;
     }
 
-    // Option 2: recommendations for the logged-in owner's resources only
+    // Option 2: SELECT my team's recommendations
     public List<RecommendationDto> getMyRecommendations(String username) {
-        List<RecommendationDto> recommendations = new ArrayList<>();
+        List<RecommendationDto> recommendations = new ArrayList<>();   // empty list to store the rows
 
         try (Connection con = DBConnection.dbConnect()) {
             String sql = """
@@ -61,10 +62,10 @@ public class TeamOwnerRepository {
                     """;
 
             PreparedStatement ps = con.prepareStatement(sql);
-            ps.setString(1, username);
-            ResultSet rs = ps.executeQuery();
+            ps.setString(1, username);   // fills the ? with the logged in owner
+            ResultSet rs = ps.executeQuery();   // runs the SELECT, rs holds the rows
 
-            while (rs.next()) {
+            while (rs.next()) {   // moves to the next row, false when no rows are left
                 RecommendationDto dto = new RecommendationDto(
                         rs.getInt("id"),
                         rs.getString("resource_name"),
@@ -72,7 +73,7 @@ public class TeamOwnerRepository {
                         rs.getString("reason"),
                         rs.getString("status")
                 );
-                recommendations.add(dto);
+                recommendations.add(dto);   // puts the object in the list
             }
         } catch (SQLException e) {
             IO.println("Database problem: " + e.getMessage());
@@ -81,6 +82,8 @@ public class TeamOwnerRepository {
         return recommendations;
     }
 
+    // Option 3: UPDATE the status
+    // The joins check that the recommendation belongs to this owner
     public boolean updateRecommendation(String username, long id, String status)
     {
         try (Connection con = DBConnection.dbConnect()) {
@@ -96,7 +99,7 @@ public class TeamOwnerRepository {
             ps.setString(1, status);
             ps.setLong(2,id);
             ps.setString(3, username);
-            return ps.executeUpdate() > 0;
+            return ps.executeUpdate() > 0;   // 0 rows means it is not his recommendation
         } catch (SQLException e) {
             IO.println("Database problem: " + e.getMessage());
             return false;        }

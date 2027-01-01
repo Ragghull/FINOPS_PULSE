@@ -1,7 +1,5 @@
--- Step 2: creates the 2 stored procedures
 USE finops;
 
--- checks the username and password, gives back the role
 DROP PROCEDURE IF EXISTS login;
 
 DELIMITER $$
@@ -27,8 +25,7 @@ BEGIN
 END $$
 DELIMITER ;
 
--- saves an alert when a team crosses its budget threshold
--- called from Java after every new cost record
+-- to save an alert when a team crosses its budget threshold
 DROP PROCEDURE IF EXISTS check_budget;
 DELIMITER $$
 CREATE PROCEDURE check_budget(IN p_resource_id INT, IN p_cost_date DATE)

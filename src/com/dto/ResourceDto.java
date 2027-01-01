@@ -1,5 +1,7 @@
 package com.dto;
 
+// One resource line on the screen
+// Record = a short class that only holds data
 public record ResourceDto(
 
         int id,

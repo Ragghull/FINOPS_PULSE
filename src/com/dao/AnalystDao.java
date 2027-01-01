@@ -12,11 +12,12 @@ import com.model.Resource;
 
 import java.util.List;
 
+// Interface = only the method names for the analyst menu. The code is in AnalystDaoImpl
 public interface AnalystDao {
 
     boolean addCloudAccount(CloudAccount account);
 
-    List<ResourceDto> getAllResources(); // takes nothing, gives back all resources
+    List<ResourceDto> getAllResources();
 
     boolean addResources(Resource resource);
 

@@ -4,6 +4,7 @@ import com.dao.AuthDao;
 import com.enums.Role;
 import com.repository.AuthRepository;
 
+// Passes login and sign up to the repository
 public class AuthDaoImpl implements AuthDao {
 
     AuthRepository authRepository = new AuthRepository();

@@ -4,6 +4,7 @@ import com.controller.AuthController;
 
 import java.util.Scanner;
 
+
 public class FinOpsApp {
 
     void main()

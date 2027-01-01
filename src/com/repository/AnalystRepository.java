@@ -14,19 +14,19 @@ import java.sql.*;
 import java.util.ArrayList;
 import java.util.List;
 
-// All the SQL for the analyst menu is in this class
+// SQL for the analyst menu
 public class AnalystRepository {
 
 
-    // Option 1: saves a new cloud account
+    // Option 1: INSERT a cloud account
     public boolean addCloudAccount(CloudAccount account) {
-        try (Connection con = DBConnection.dbConnect()) {
+        try (Connection con = DBConnection.dbConnect()) {   // opens the connection and closes it automatically
             String sql = "INSERT INTO cloud_account(provider, account_name) VALUES(?,?)";
 
             PreparedStatement ps = con.prepareStatement(sql);
             ps.setString(1, account.getProvider());
             ps.setString(2, account.getAccountName());
-            return ps.executeUpdate() > 0;   // true if a row was saved
+            return ps.executeUpdate() > 0;   // gives the number of rows saved, more than 0 means it worked
 
         } catch (SQLException e) {
             IO.println("Database problem: " + e.getMessage());
@@ -34,9 +34,10 @@ public class AnalystRepository {
         }
     }
 
-    // Option 2: gives back all resources (LEFT JOIN keeps the untagged ones)
+    // Option 2: SELECT all resources
+    // LEFT JOIN keeps resources without a team, COALESCE shows them as UNTAGGED
     public List<ResourceDto> getAllResources() {
-        List<ResourceDto> resources = new ArrayList<>();
+        List<ResourceDto> resources = new ArrayList<>();   // empty list to store the rows
 
         try (Connection con = DBConnection.dbConnect()) {
             String sql = """
@@ -51,9 +52,9 @@ public class AnalystRepository {
             PreparedStatement ps = con.prepareStatement(sql);
             ResultSet rs = ps.executeQuery();   // runs the SELECT, rs holds the rows
 
-            while (rs.next()) {   // goes to the next row until none are left
+            while (rs.next()) {   // moves to the next row, false when no rows are left
                 ResourceDto dto = new ResourceDto(   // one row becomes one object
-                        rs.getInt("id"),
+                        rs.getInt("id"),   // reads a column by its name
                         rs.getString("resource_name"),
                         rs.getString("resource_type"),
                         rs.getString("account_name"),
@@ -67,7 +68,7 @@ public class AnalystRepository {
         return resources;
     }
 
-    // Option 3: saves a new resource (team_id stays NULL, so it is untagged)
+    // Option 3: INSERT a resource. team_id is empty, so it is untagged
     public boolean addResources(Resource resource) {
         try (Connection con = DBConnection.dbConnect()) {
             String sql = "INSERT INTO resource(resource_name, resource_type, cloud_account_id) VALUES(?,?,?)";
@@ -84,13 +85,13 @@ public class AnalystRepository {
         }
     }
 
-    // Option 4: gives a resource to a team
+    // Option 4: UPDATE the team of a resource.
     public boolean tagResources(long resource_id, long team_id) {
         try (Connection con = DBConnection.dbConnect()) {
             String sql = "UPDATE resource SET team_id = ? WHERE id = ?";
             PreparedStatement ps = con.prepareStatement(sql);
-            ps.setLong(1, team_id);   // first ? = the team
-            ps.setLong(2, resource_id);   // second ? = the resource
+            ps.setLong(1, team_id);
+            ps.setLong(2, resource_id);
             return ps.executeUpdate() > 0;
         } catch (SQLException e) {
             IO.println("Resource not tagged " + e.getMessage());
@@ -98,23 +99,23 @@ public class AnalystRepository {
         }
     }
 
-    // Option 5: saves one day's cost, then checks the team's budget
+    // Option 5: INSERT the cost of one day, then check the budget
     public boolean addCostRecord(CostRecord record) {
         try (Connection con = DBConnection.dbConnect()) {
             String sql = "insert into cost_record(resource_id, cost_date, amount, avg_utilisation) values(?,?,?,?)";
 
             PreparedStatement ps = con.prepareStatement(sql);
-            ps.setLong(1, record.getResource().getId());   // the resource's id, not the record's id
+            ps.setLong(1, record.getResource().getId());
             ps.setDate(2, Date.valueOf(record.getCostDate()));   // Java date to SQL date
             ps.setDouble(3, record.getAmount());
             ps.setDouble(4, record.getAvgUtilisation());
 
             int rows = ps.executeUpdate();
-            if (rows > 0) {   // check the budget only if the cost was saved
-                CallableStatement cs = con.prepareCall("{CALL check_budget(?,?)}");
+            if (rows > 0) {   // check the budget only if the cost is saved
+                CallableStatement cs = con.prepareCall("{CALL check_budget(?,?)}");   // saves an alert if the threshold is crossed
                 cs.setLong(1, record.getResource().getId());
                 cs.setDate(2, Date.valueOf(record.getCostDate()));
-                cs.execute();   // saves an alert if the team crossed its threshold
+                cs.execute();
             }
             return rows > 0;
         } catch (SQLException e) {
@@ -123,9 +124,10 @@ public class AnalystRepository {
         }
     }
 
-    // Option 6: total cost of each team (untagged costs are shown as UNALLOCATED)
+    // Option 6: total cost of each team
+    // SUM adds the amounts, GROUP BY makes one total for each team
     public List<TeamCostDto> getCostByTeam() {
-        List<TeamCostDto> teamcost = new ArrayList<>();
+        List<TeamCostDto> teamcost = new ArrayList<>();   // empty list to store the rows
 
         try (Connection con = DBConnection.dbConnect()) {
             String sql = """ 
@@ -138,14 +140,14 @@ public class AnalystRepository {
                     """;
 
             PreparedStatement ps = con.prepareStatement(sql);
-            ResultSet rs = ps.executeQuery();
+            ResultSet rs = ps.executeQuery();   // runs the SELECT, rs holds the rows
 
-            while (rs.next()) {
-                TeamCostDto dto = new TeamCostDto(
+            while (rs.next()) {   // moves to the next row, false when no rows are left
+                TeamCostDto dto = new TeamCostDto(   // one row becomes one object
                         rs.getString("team_name"),
                         rs.getDouble("total_cost")
                 );
-                teamcost.add(dto);
+                teamcost.add(dto);   // puts the object in the list
             }
         } catch (SQLException e) {
             IO.println("Database problem: " + e.getMessage());
@@ -154,17 +156,17 @@ public class AnalystRepository {
         return teamcost;
     }
 
-    // Option 7: saves a budget, or updates it if the team already has one
+    // Option 7: INSERT the budget. If the team already has one, UPDATE it
     public boolean setBudget(Budget budget) {
 
         try (Connection con = DBConnection.dbConnect()) {
             String sql = "INSERT INTO budget(team_id, monthly_limit, threshold_pct) VALUES(?,?,?) ON DUPLICATE KEY UPDATE monthly_limit = ?, threshold_pct = ?";
 
             PreparedStatement ps = con.prepareStatement(sql);
-            ps.setLong(1, budget.getTeam().getId());   // 1 to 3: for a new budget
+            ps.setLong(1, budget.getTeam().getId());
             ps.setDouble(2, budget.getMonthlyLimit());
             ps.setInt(3, budget.getThresholdPct());
-            ps.setDouble(4, budget.getMonthlyLimit());   // 4 and 5: for updating an old budget
+            ps.setDouble(4, budget.getMonthlyLimit());   // 4th and 5th ? are for the UPDATE
             ps.setInt(5, budget.getThresholdPct());
             return ps.executeUpdate() > 0;
 
@@ -174,9 +176,9 @@ public class AnalystRepository {
         }
     }
 
-    // Option 8: gives back all alerts with their team name
+    // Option 8: SELECT all alerts with the team name
     public List<AlertDto> getAllAlerts() {
-        List<AlertDto> alerts = new ArrayList<>();
+        List<AlertDto> alerts = new ArrayList<>();   // empty list to store the rows
 
         try (Connection con = DBConnection.dbConnect()) {
             String sql = """ 
@@ -186,15 +188,15 @@ public class AnalystRepository {
                     """;
 
             PreparedStatement ps = con.prepareStatement(sql);
-            ResultSet rs = ps.executeQuery();
+            ResultSet rs = ps.executeQuery();   // runs the SELECT, rs holds the rows
 
-            while (rs.next()) {
-                AlertDto dto = new AlertDto(
+            while (rs.next()) {   // moves to the next row, false when no rows are left
+                AlertDto dto = new AlertDto(   // one row becomes one object
                         rs.getString("team_name"),
                         rs.getString("message"),
                         rs.getDate("alert_date").toLocalDate()   // SQL date to Java date
                 );
-                alerts.add(dto);
+                alerts.add(dto);   // puts the object in the list
             }
         } catch (SQLException e) {
             IO.println("Database problem: " + e.getMessage());
@@ -203,6 +205,9 @@ public class AnalystRepository {
         return alerts;
     }
 
+    // Option 9: create a recommendation if the average utilisation is below 20
+    // HAVING checks the average after GROUP BY
+    // NOT IN skips resources that already have a recommendation
     public int generateRecommendations() {
         try (Connection con = DBConnection.dbConnect()) {
             String sql = """ 
@@ -215,7 +220,7 @@ public class AnalystRepository {
                     """;
 
             PreparedStatement ps = con.prepareStatement(sql);
-            return ps.executeUpdate();
+            return ps.executeUpdate();   // gives how many recommendations were created
         } catch (SQLException e) {
             IO.println("Database problem: " + e.getMessage());
             return 0;
@@ -223,9 +228,9 @@ public class AnalystRepository {
 
     }
 
-    // Option 10: gives back all recommendations with their resource and team name
+    // Option 10: SELECT all recommendations with resource and team name
     public List<RecommendationDto> getAllRecommendations() {
-        List<RecommendationDto> recommendations = new ArrayList<>();
+        List<RecommendationDto> recommendations = new ArrayList<>();   // empty list to store the rows
 
         try (Connection con = DBConnection.dbConnect()) {
             String sql = """
@@ -238,17 +243,17 @@ public class AnalystRepository {
                     """;
 
             PreparedStatement ps = con.prepareStatement(sql);
-            ResultSet rs = ps.executeQuery();
+            ResultSet rs = ps.executeQuery();   // runs the SELECT, rs holds the rows
 
-            while (rs.next()) {
-                RecommendationDto dto = new RecommendationDto(
+            while (rs.next()) {   // moves to the next row, false when no rows are left
+                RecommendationDto dto = new RecommendationDto(   // one row becomes one object
                         rs.getInt("id"),
                         rs.getString("resource_name"),
                         rs.getString("team_name"),
                         rs.getString("reason"),
                         rs.getString("status")
                 );
-                recommendations.add(dto);
+                recommendations.add(dto);   // puts the object in the list
             }
         } catch (SQLException e) {
             IO.println("Database problem: " + e.getMessage());

@@ -11,9 +11,10 @@ import com.model.User;
 
 import java.util.Scanner;
 
+// Handles login and sign up
 public class AuthController {
 
-    AuthDao authDao = new AuthDaoImpl();
+    AuthDao authDao = new AuthDaoImpl();   // interface type, class object (polymorphism)
     Scanner sc = new Scanner(System.in);
     AnalystController analystController = new AnalystController();
     TeamOwnerController teamOwnerController = new TeamOwnerController();
@@ -27,6 +28,7 @@ public class AuthController {
         IO.println("Enter your choice (0, 1 or 2):");
     }
 
+    // Reads the username and password, then opens the menu for that role
     public void login()
     {
         IO.println("Username");
@@ -37,23 +39,24 @@ public class AuthController {
         try {
 
             Role role = authDao.login(username, password);
-            switch (role) {
+            switch (role) {   // the role decides which menu opens
                 case ANALYST -> {
                     IO.println("welcome to Analyst Menu");
                     analystController.process();
                 }
                 case TEAM_OWNER -> {
                     IO.println("Welcome to Team Owner menu");
-                teamOwnerController.process(username);
+                teamOwnerController.process(username);   // username is needed to show only his team
                 }
             }
         }
-                catch(InvalidCredentialsException e) {
+                catch(InvalidCredentialsException e) {   // wrong username or password
                 IO.println(e.getMessage());
         }
 
         }
 
+        // Creates a new team owner with his contact and team
         public void signUp()
         {
             IO.println("Team name");
@@ -68,9 +71,9 @@ public class AuthController {
             String email = sc.nextLine();
 
 
-            User user = new User(username, password, Role.TEAM_OWNER, true);
-            Contact contact = new Contact(0, phone, email);      // 0 because MySQL creates the id
-            Team team = new Team(0, teamName, user, contact);    // team holds both objects
+            User user = new User(username, password, Role.TEAM_OWNER, true);   // sign up is only for team owners
+            Contact contact = new Contact(0, phone, email);   // id is 0 because MySQL creates it
+            Team team = new Team(0, teamName, user, contact);   // team holds the user and the contact (HAS-A)
 
             try {
                 authDao.signUp(team);

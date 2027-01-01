@@ -9,13 +9,14 @@ import com.exception.InvalidInputException;
 import java.util.List;
 import java.util.Scanner;
 
-// Reads the input, calls the DAO and prints the result
+// Team owner menu: reads the input and prints the result
 public class TeamOwnerController {
 
     TeamOwnerDao teamOwnerDao = new TeamOwnerDaoImpl();
     Scanner sc = new Scanner(System.in);
 
-    // Shows the menu until the user logs out. username = the logged-in owner
+    // Shows the menu until the user enters 0
+    // username = the owner who logged in
     public void process(String username) {
         while (true) {
             IO.println("------ Team Owner MENU ------");
@@ -33,15 +34,15 @@ public class TeamOwnerController {
                     case "3" -> updateRecommendation(username);
                     default -> IO.println("Invalid choice");
                 }
-            } catch (InvalidInputException e) {   // a check in TeamOwnerDaoImpl failed
+            } catch (InvalidInputException e) {   // a value is not allowed
                 IO.println(e.getMessage());
-            } catch (NumberFormatException e) {   // letters were typed instead of a number
+            } catch (NumberFormatException e) {   // letters were entered instead of a number
                 IO.println("check the data type");
             }
-        }   // closes the while
+        }
     }
 
-    // Option 1
+    // Option 1: show my team's alerts
     private void getMyAlerts(String username) {
         List<AlertDto> alerts = teamOwnerDao.getMyAlerts(username);
 
@@ -53,7 +54,7 @@ public class TeamOwnerController {
         }
     }
 
-    // Option 2
+    // Option 2: show my team's recommendations
     private void getMyRecommendations(String username) {
         List<RecommendationDto> recommendations = teamOwnerDao.getMyRecommendations(username);
 
@@ -65,6 +66,7 @@ public class TeamOwnerController {
         }
     }
 
+    // Option 3: mark a recommendation as DONE or IGNORED
     private void updateRecommendation(String username)
     {
         IO.println("Enter id");

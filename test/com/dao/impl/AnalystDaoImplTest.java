@@ -9,6 +9,7 @@ import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
+// Checks that wrong input is rejected. These tests do not use the database
 public class AnalystDaoImplTest {
 
 
@@ -17,20 +18,20 @@ public class AnalystDaoImplTest {
     @Test
     void wrongProviderIsRejected() {
         CloudAccount account = new CloudAccount(0, "ORACLE", "my-account");
-        assertThrows(InvalidInputException.class,
+        assertThrows(InvalidInputException.class,   // passes only if this exception comes
                 () -> analystDao.addCloudAccount(account));
     }
 
     @Test
     void emptyAccountNameIsRejected() {
-        CloudAccount account = new CloudAccount(0, "AWS", "");   // the provider is right, the name is empty
+        CloudAccount account = new CloudAccount(0, "AWS", "");   // name is empty
         assertThrows(InvalidInputException.class,
                 () -> analystDao.addCloudAccount(account));
     }
 
     @Test
     void wrongResourceTypeIsRejected() {
-        Resource resource = new Resource(0, "my-vm", "CAR", new CloudAccount(), null);   // CAR is not allowed
+        Resource resource = new Resource(0, "my-vm", "CAR", new CloudAccount(), null);   // CAR is not a valid type
         assertThrows(InvalidInputException.class,
                 () -> analystDao.addResources(resource));
     }
@@ -38,12 +39,12 @@ public class AnalystDaoImplTest {
     @Test
     void zeroIdIsRejected() {
         assertThrows(InvalidInputException.class,
-                () -> analystDao.tagResources(0, 1));   // resource id 0 is not allowed
+                () -> analystDao.tagResources(0, 1));   // id cannot be 0
     }
 
     @Test
     void zeroLimitIsRejected() {
-        Budget budget = new Budget(0, new Team(), 0, 80);   // the limit must be above 0
+        Budget budget = new Budget(0, new Team(), 0, 80);   // limit cannot be 0
         assertThrows(InvalidInputException.class,
                 () -> analystDao.setBudget(budget));
     }

@@ -8,6 +8,7 @@ import com.repository.TeamOwnerRepository;
 
 import java.util.List;
 
+// Checks the input before it goes to the database
 public class TeamOwnerDaoImpl implements TeamOwnerDao {
 
     TeamOwnerRepository teamOwnerRepository = new TeamOwnerRepository();
@@ -22,6 +23,7 @@ public class TeamOwnerDaoImpl implements TeamOwnerDao {
         return teamOwnerRepository.getMyRecommendations(username);
     }
 
+    // Only DONE or IGNORED is allowed
     @Override
     public boolean updateRecommendation(String username, long id, String status)
     {

@@ -19,13 +19,13 @@ import java.time.format.DateTimeParseException;
 import java.util.List;
 import java.util.Scanner;
 
-// Reads the input, calls the DAO and prints the result
+// Analyst menu: reads the input and prints the result
 public class AnalystController {
 
     AnalystDao analystDao = new AnalystDaoImpl();
     Scanner sc = new Scanner(System.in);
 
-    // Shows the menu until the user logs out
+    // Shows the menu until the user enters 0
     public void process() {
         while (true) {
             IO.println("------ ANALYST MENU ------");
@@ -57,17 +57,17 @@ public class AnalystController {
                     case "10" -> getAllRecommendations();
                     default -> IO.println("Invalid choice");
                 }
-            } catch (InvalidInputException e) {   // a check in AnalystDaoImpl failed
+            } catch (InvalidInputException e) {   // a value is not allowed
                 IO.println(e.getMessage());
-            } catch (NumberFormatException e) {   // letters were typed instead of a number
+            } catch (NumberFormatException e) {   // letters were entered instead of a number
                 IO.println("check the data type");
-            } catch (DateTimeParseException e) {   // the date was typed in a wrong format
+            } catch (DateTimeParseException e) {   // the date format is wrong
                 IO.println("Date must be like 2026-12-26");
             }
         }
     }
 
-    // Option 1
+    // Option 1: add a cloud account
     private void addCloudAccount() {
         IO.println("Provider (AWS / AZURE / GCP)");
         String provider = sc.nextLine().trim().toUpperCase();
@@ -82,7 +82,7 @@ public class AnalystController {
         }
     }
 
-    // Option 2
+    // Option 2: show all resources
     private void getAllResources() {
         List<ResourceDto> resources = analystDao.getAllResources();
 
@@ -94,7 +94,7 @@ public class AnalystController {
         }
     }
 
-    // Option 3
+    // Option 3: add a resource
     private void addResources()
     {
         IO.println("resource_type (VM / DATABASE / STORAGE)");
@@ -102,12 +102,12 @@ public class AnalystController {
         IO.println("Resource name");
         String resourceName = sc.nextLine().trim();
         IO.println("Cloud Account id");
-        long cloud_account_id = Long.parseLong(sc.nextLine().trim());   // text to number
+        long cloud_account_id = Long.parseLong(sc.nextLine().trim());   // changes text to a number
 
         CloudAccount account = new CloudAccount();
-        account.setId(cloud_account_id);   // the resource needs only the account id
+        account.setId(cloud_account_id);   // only the id is needed here
 
-        Resource resource = new Resource(0, resourceName, resource_type, account, null);
+        Resource resource = new Resource(0, resourceName, resource_type, account, null);   // null = no team yet
         if (analystDao.addResources(resource)) {
             IO.println("Resources are added successfully");
         } else {
@@ -116,7 +116,7 @@ public class AnalystController {
     }
 
 
-    // Option 4
+    // Option 4: give a resource to a team
     private void tagResources()
     {
         IO.println("Resource id");
@@ -131,21 +131,21 @@ public class AnalystController {
         }
     }
 
-    // Option 5
+    // Option 5: add the cost of one day
     private void addCostRecord() {
         IO.println("Resource id");
         long resourceId = Long.parseLong(sc.nextLine().trim());
         IO.println("Date (yyyy-mm-dd)");
-        LocalDate costDate = LocalDate.parse(sc.nextLine().trim());   // text to date
+        LocalDate costDate = LocalDate.parse(sc.nextLine().trim());   // changes text to a date
         IO.println("Amount");
         double amount = Double.parseDouble(sc.nextLine().trim());
         IO.println("Average utilisation (0 to 100)");
         double avgUtilisation = Double.parseDouble(sc.nextLine().trim());
 
         Resource resource = new Resource();
-        resource.setId(resourceId);   // the cost needs only the resource id
+        resource.setId(resourceId);   // only the id is needed here
 
-        CostRecord record = new CostRecord(0, resource, costDate, amount, avgUtilisation);   // 0 because MySQL makes the id
+        CostRecord record = new CostRecord(0, resource, costDate, amount, avgUtilisation);
         if (analystDao.addCostRecord(record)) {
             IO.println("Cost record added");
         } else {
@@ -153,7 +153,7 @@ public class AnalystController {
         }
     }
 
-    // Option 6
+    // Option 6: show the total cost of each team
     private void getCostByTeam() {
         List<TeamCostDto> team_cost = analystDao.getCostByTeam();
 
@@ -165,7 +165,7 @@ public class AnalystController {
         }
     }
 
-    // Option 7
+    // Option 7: set the monthly budget of a team
     private void setBudget() {
         IO.println("Team id");
         long teamId = Long.parseLong(sc.nextLine().trim());
@@ -175,7 +175,7 @@ public class AnalystController {
         int thresholdPct = Integer.parseInt(sc.nextLine().trim());
 
         Team team = new Team();
-        team.setId(teamId);   // the budget needs only the team id
+        team.setId(teamId);   // only the id is needed here
 
         Budget budget = new Budget(0, team, monthlyLimit, thresholdPct);
         if (analystDao.setBudget(budget)) {
@@ -186,7 +186,7 @@ public class AnalystController {
     }
 
 
-    // Option 8
+    // Option 8: show all alerts
     private void getAllAlerts() {
         List<AlertDto> alerts = analystDao.getAllAlerts();
 
@@ -198,13 +198,14 @@ public class AnalystController {
         }
     }
 
+    // Option 9: create recommendations and show how many
     private void generateRecommendations()
     {
         int count = analystDao.generateRecommendations();
         IO.println(count + " Recommendations created");
     }
 
-    // Option 10
+    // Option 10: show all recommendations
     private void getAllRecommendations() {
         List<RecommendationDto> recommendations = analystDao.getAllRecommendations();
 
